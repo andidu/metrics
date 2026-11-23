@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"slices"
 )
 
 const HashHeader = "HashSHA256"
@@ -56,8 +55,8 @@ func CheckHashHeader(req *http.Request, hashKey string) (bool, error) {
 }
 
 func Hash(content []byte, hashKey string) string {
-	content = slices.Concat(content, []byte(hashKey))
+	h := hmac.New(sha256.New, []byte(hashKey))
+	h.Write(content)
 
-	sum := hmac.New(sha256.New, content)
-	return fmt.Sprintf("%x", sum)
+	return fmt.Sprintf("%x", h.Sum(nil))
 }
