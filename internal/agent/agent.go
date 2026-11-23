@@ -11,6 +11,24 @@ type MetricsSample struct {
 	Gauges   map[string]float64
 }
 
+func (m MetricsSample) IsEmpty() bool {
+	if len(m.Gauges) != 0 {
+		return false
+	}
+
+	if len(m.Counters) == 0 {
+		return true
+	}
+
+	for _, c := range m.Counters {
+		if c != 0 {
+			return false
+		}
+	}
+
+	return true
+}
+
 func (m MetricsSample) Clone() MetricsSample {
 	return MetricsSample{
 		Counters: maps.Clone(m.Counters),

@@ -152,16 +152,20 @@ func main() {
 		defer wg.Done()
 
 		for {
+			if childCtx.Err() != nil {
+				return
+			}
+
 			time.Sleep(time.Duration(flags.Metrics.RepeatInterval) * time.Second)
 
 			mutex.Lock()
 			metrics := sample.Clone().AddGauges(extraGauges).AddPollCount(counter)
+			if metrics.IsEmpty() {
+				mutex.Unlock()
+				continue
+			}
 			counter = 0
 			mutex.Unlock()
-
-			if len(metrics.Counters) == 0 && len(metrics.Gauges) == 0 {
-				return
-			}
 
 			select {
 			case <-childCtx.Done():
