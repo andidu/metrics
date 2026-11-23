@@ -8,7 +8,9 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os/signal"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/andidu/metrics/internal/agent"
@@ -38,7 +40,9 @@ func main() {
 	var pullSignalExtra = make(chan struct{}, 1)
 	var pullSignalBasic = make(chan struct{}, 1)
 
-	var childCtx = context.Background()
+	var childCtx, stop = signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+	defer stop()
+
 	var wg sync.WaitGroup
 	wg.Add(5)
 
