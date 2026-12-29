@@ -45,7 +45,7 @@ func (h Handler) notifyAllNames(metricNames []string, ip string) {
 	var event = models.AuditEvent{
 		TS:        time.Now().Unix(),
 		Metrics:   metricNames,
-		IpAddress: ip,
+		IPAddress: ip,
 	}
 	for _, s := range h.subscribers {
 		s.OnMetricsReceived(event)
