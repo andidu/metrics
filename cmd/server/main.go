@@ -16,12 +16,20 @@ import (
 	"github.com/andidu/metrics/internal/storage"
 	"github.com/andidu/metrics/internal/utils"
 
+	_ "net/http/pprof"
+
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 func main() {
 	utils.InitLogger()
 	defer utils.Logger.Sync()
+
+	go func() {
+		if err := http.ListenAndServe("127.0.0.1:6060", nil); err != nil {
+			utils.Logger.Errorln(err)
+		}
+	}()
 
 	var flags, err = config.ParseConfig()
 	if err != nil {
