@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 
+	"github.com/andidu/metrics/internal/utils"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -17,6 +18,9 @@ func (h Handler) HandleUpdateTypeNameValue(writer http.ResponseWriter, request *
 	strvalue := chi.URLParam(request, "value")
 
 	err := h.service.UpdateMetric(t, name, strvalue)
+	if err == nil {
+		h.notifyAllNames([]string{name}, utils.GetIP(request))
+	}
 	createUpdateResponse(err, writer)
 }
 

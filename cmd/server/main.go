@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/andidu/metrics/internal/audit"
 	config "github.com/andidu/metrics/internal/config/server"
 	"github.com/andidu/metrics/internal/gzip"
 	"github.com/andidu/metrics/internal/handler"
@@ -46,6 +47,14 @@ func main() {
 		return
 	}
 
+	var metricSubscribers []audit.MetricSubscriber
+	if flags.Audit.File != "" {
+		metricSubscribers = append(metricSubscribers, audit.NewFileWriterSubscriber(flags.Audit.File))
+	}
+	if flags.Audit.URL != "" {
+		metricSubscribers = append(metricSubscribers, audit.NewPostSenderSubscriber(flags.Audit.URL))
+	}
+
 	var h handler.Handler
 	if flags.Store.StoreInterval != 0 {
 		startPeriodicMemStorageBumps(storage, flags.Store.StoreInterval, flags.Store.FileStoragePath)
@@ -58,6 +67,7 @@ func main() {
 			},
 		)
 	}
+	h.AddSubscribers(metricSubscribers)
 
 	r := router.MetricsRouter(h)
 

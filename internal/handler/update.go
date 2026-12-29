@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	models "github.com/andidu/metrics/internal/model"
+	"github.com/andidu/metrics/internal/utils"
 )
 
 func (h Handler) HandleUpdate(writer http.ResponseWriter, request *http.Request) {
@@ -25,5 +26,8 @@ func (h Handler) HandleUpdate(writer http.ResponseWriter, request *http.Request)
 	}
 
 	err = h.service.UpdateMetrics(metrics)
+	if err == nil {
+		h.notifyAll([]models.Metrics{metrics}, utils.GetIP(request))
+	}
 	createUpdateResponse(err, writer)
 }
