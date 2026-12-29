@@ -11,7 +11,9 @@ import (
 
 func (h Handler) HandleUpdate(writer http.ResponseWriter, request *http.Request) {
 	var metrics models.Metrics
-	var buf bytes.Buffer
+	buf := bufferPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	defer bufferPool.Put(buf)
 
 	_, err := buf.ReadFrom(request.Body)
 	if err != nil {
