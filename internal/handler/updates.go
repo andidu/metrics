@@ -6,11 +6,14 @@ import (
 	"net/http"
 
 	models "github.com/andidu/metrics/internal/model"
+	"github.com/andidu/metrics/internal/utils"
 )
 
 func (h Handler) HandleUpdates(writer http.ResponseWriter, request *http.Request) {
 	var metrics = make([]models.Metrics, 0)
-	var buf bytes.Buffer
+	buf := bufferPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	defer bufferPool.Put(buf)
 
 	_, err := buf.ReadFrom(request.Body)
 	if err != nil {
@@ -25,5 +28,8 @@ func (h Handler) HandleUpdates(writer http.ResponseWriter, request *http.Request
 	}
 
 	err = h.service.UpdateMetricsBatch(metrics)
+	if err == nil {
+		h.notifyAll(metrics, utils.GetIP(request))
+	}
 	createUpdateResponse(err, writer)
 }

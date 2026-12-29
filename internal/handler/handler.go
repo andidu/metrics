@@ -1,7 +1,15 @@
 package handler
 
+import (
+	"time"
+
+	"github.com/andidu/metrics/internal/audit"
+	models "github.com/andidu/metrics/internal/model"
+)
+
 type Handler struct {
-	service Service
+	service     Service
+	subscribers []audit.MetricSubscriber
 }
 
 func New(s MemStorage) Handler {
@@ -9,5 +17,37 @@ func New(s MemStorage) Handler {
 		service: Service{
 			storage: s,
 		},
+	}
+}
+
+func (h *Handler) AddSubscribers(metricSubscribers []audit.MetricSubscriber) {
+	h.subscribers = metricSubscribers
+}
+
+func (h Handler) notifyAll(metrics []models.Metrics, ip string) {
+	if len(h.subscribers) == 0 {
+		return
+	}
+
+	var names = make([]string, len(metrics))
+	for i, name := range metrics {
+		names[i] = name.ID
+	}
+
+	h.notifyAllNames(names, ip)
+}
+
+func (h Handler) notifyAllNames(metricNames []string, ip string) {
+	if len(h.subscribers) == 0 {
+		return
+	}
+
+	var event = models.AuditEvent{
+		TS:        time.Now().Unix(),
+		Metrics:   metricNames,
+		IPAddress: ip,
+	}
+	for _, s := range h.subscribers {
+		s.OnMetricsReceived(event)
 	}
 }
