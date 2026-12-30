@@ -4,19 +4,18 @@ import (
 	"time"
 
 	"github.com/andidu/metrics/internal/audit"
-	models "github.com/andidu/metrics/internal/model"
+	"github.com/andidu/metrics/internal/models"
+	"github.com/andidu/metrics/internal/service"
 )
 
 type Handler struct {
-	service     Service
+	service     service.Service
 	subscribers []audit.MetricSubscriber
 }
 
-func New(s MemStorage) Handler {
+func New(s service.MemStorage) Handler {
 	return Handler{
-		service: Service{
-			storage: s,
-		},
+		service: service.NewService(s),
 	}
 }
 

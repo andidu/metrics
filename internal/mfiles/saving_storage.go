@@ -1,11 +1,11 @@
 package mfiles
 
 import (
-	"github.com/andidu/metrics/internal/handler"
+	"github.com/andidu/metrics/internal/service"
 )
 
 type SavingStorage struct {
-	handler.MemStorage
+	service.MemStorage
 	Filename string
 }
 

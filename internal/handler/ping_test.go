@@ -9,12 +9,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/andidu/metrics/internal/handler"
+	"github.com/andidu/metrics/internal/repository"
 	"github.com/andidu/metrics/internal/router"
 	"github.com/andidu/metrics/internal/service"
 )
 
 type stubStorage struct {
-	handler.MemStorage
+	service.MemStorage
 	ping bool
 }
 
@@ -39,7 +40,7 @@ func TestHandler_HandlePing(t *testing.T) {
 
 	for _, tt := range tests {
 		stub := stubStorage{
-			MemStorage: service.NewMemStorage(nil),
+			MemStorage: repository.NewMemStorage(nil),
 			ping:       tt.ping,
 		}
 

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	models "github.com/andidu/metrics/internal/model"
+	"github.com/andidu/metrics/internal/models"
 	"github.com/andidu/metrics/internal/utils"
 )
 

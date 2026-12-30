@@ -11,6 +11,7 @@ import (
 	"github.com/andidu/metrics/internal/handler"
 	"github.com/andidu/metrics/internal/hash"
 	"github.com/andidu/metrics/internal/mfiles"
+	"github.com/andidu/metrics/internal/repository"
 	"github.com/andidu/metrics/internal/router"
 	"github.com/andidu/metrics/internal/service"
 	"github.com/andidu/metrics/internal/storage"
@@ -86,7 +87,7 @@ func main() {
 }
 
 // returns MemStorage or nil on error
-func restoreMemStorageOrCreateNew(storeFlags config.Store, db *sql.DB) handler.MemStorage {
+func restoreMemStorageOrCreateNew(storeFlags config.Store, db *sql.DB) service.MemStorage {
 	if storeFlags.Restore {
 		storage, err := mfiles.Restore(storeFlags.FileStoragePath, db)
 		if err != nil {
@@ -96,11 +97,11 @@ func restoreMemStorageOrCreateNew(storeFlags config.Store, db *sql.DB) handler.M
 			return storage
 		}
 	} else {
-		return service.NewMemStorage(db)
+		return repository.NewMemStorage(db)
 	}
 }
 
-func startPeriodicMemStorageBumps(m handler.MemStorage, interval uint, filename string) {
+func startPeriodicMemStorageBumps(m service.MemStorage, interval uint, filename string) {
 	go func() {
 		for {
 			time.Sleep(time.Duration(interval) * time.Second)

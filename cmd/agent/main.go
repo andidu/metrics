@@ -18,7 +18,7 @@ import (
 
 	"github.com/andidu/metrics/internal/agent"
 	config "github.com/andidu/metrics/internal/config/agent"
-	models "github.com/andidu/metrics/internal/model"
+	"github.com/andidu/metrics/internal/models"
 	"github.com/andidu/metrics/internal/utils"
 )
 

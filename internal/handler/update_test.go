@@ -11,14 +11,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/andidu/metrics/internal/handler"
-	models "github.com/andidu/metrics/internal/model"
+	"github.com/andidu/metrics/internal/models"
+	"github.com/andidu/metrics/internal/repository"
 	"github.com/andidu/metrics/internal/router"
-	"github.com/andidu/metrics/internal/service"
 	"github.com/andidu/metrics/internal/testutils"
 )
 
 func TestHandler_HandleUpdate(t *testing.T) {
-	memStorage := service.NewMemStorage(nil)
+	memStorage := repository.NewMemStorage(nil)
 	ts := httptest.NewServer(router.MetricsRouter(handler.New(memStorage)))
 	defer ts.Close()
 

@@ -5,7 +5,7 @@ import (
 )
 
 func (h Handler) HandlePing(writer http.ResponseWriter, request *http.Request) {
-	isDBConnected := h.service.storage.Ping()
+	isDBConnected := h.service.Ping()
 
 	if isDBConnected {
 		writer.WriteHeader(http.StatusOK)

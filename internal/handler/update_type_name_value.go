@@ -5,6 +5,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/andidu/metrics/internal/service"
 	"github.com/andidu/metrics/internal/utils"
 )
 
@@ -28,13 +29,13 @@ func (h Handler) HandleUpdateTypeNameValue(writer http.ResponseWriter, request *
 // checks the error from Service.UpdateMetric and returns the correct result for the user
 func createUpdateResponse(err error, writer http.ResponseWriter) {
 	switch err {
-	case ErrUnknownMetricType:
+	case service.ErrUnknownMetricType:
 		writer.WriteHeader(http.StatusBadRequest)
 		return
-	case ErrWrongMetricValue:
+	case service.ErrWrongMetricValue:
 		writer.WriteHeader(http.StatusBadRequest)
 		return
-	case ErrInternalStorage:
+	case service.ErrInternalStorage:
 		writer.WriteHeader(http.StatusInternalServerError)
 		writer.Write([]byte(http.StatusText(http.StatusInternalServerError)))
 		return

@@ -5,6 +5,8 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+
+	"github.com/andidu/metrics/internal/service"
 )
 
 func (h Handler) HandleGet(writer http.ResponseWriter, request *http.Request) {
@@ -26,7 +28,7 @@ func (h Handler) HandleGet(writer http.ResponseWriter, request *http.Request) {
 func handleGetCounter(h Handler, writer http.ResponseWriter, name string) {
 	val, err := h.service.GetCounter(name)
 	if err != nil {
-		if errors.Is(err, ErrNoElement) {
+		if errors.Is(err, service.ErrNoElement) {
 			writer.WriteHeader(http.StatusNotFound)
 		} else {
 			writer.WriteHeader(http.StatusInternalServerError)
@@ -40,7 +42,7 @@ func handleGetCounter(h Handler, writer http.ResponseWriter, name string) {
 func handleGetGauge(h Handler, writer http.ResponseWriter, name string) {
 	val, err := h.service.GetGauge(name)
 	if err != nil {
-		if errors.Is(err, ErrNoElement) {
+		if errors.Is(err, service.ErrNoElement) {
 			writer.WriteHeader(http.StatusNotFound)
 		} else {
 			writer.WriteHeader(http.StatusInternalServerError)
