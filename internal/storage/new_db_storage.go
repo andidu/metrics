@@ -1,13 +1,15 @@
+// "storage" package is used for creating and managing DB.
 package storage
 
 import (
 	"database/sql"
 	"errors"
 
-	"github.com/andidu/metrics/migrations"
 	"github.com/golang-migrate/migrate/v4"
 	"github.com/golang-migrate/migrate/v4/database/pgx/v5"
 	"github.com/golang-migrate/migrate/v4/source/iofs"
+
+	"github.com/andidu/metrics/migrations"
 )
 
 type DBStorage struct {

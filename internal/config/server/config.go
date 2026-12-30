@@ -10,8 +10,14 @@ import (
 type config struct {
 	ServerAddress string
 	HashKey       string
+	Audit         Audit
 	Store         Store
 	DB            DBConfig
+}
+
+type Audit struct {
+	File string
+	URL  string
 }
 
 type Store struct {
@@ -33,6 +39,8 @@ func ParseConfig() (config, error) {
 	var fileStoragePath = flag.String("f", "metrics.txt", "File path to the metrics dump file")
 	var restore = flag.Bool("r", false, "Whether to restore metrics state from fileStoragePath")
 	var dbDsn = flag.String("d", "", "DB connection string")
+	var auditFile = flag.String("audit-file", "", "File to save the audit logs to")
+	var auditURL = flag.String("audit-url", "", "URL to send the audit logs to")
 
 	flag.Parse()
 
@@ -73,6 +81,15 @@ func ParseConfig() (config, error) {
 		dbDsn = &dbDsnEnv
 	}
 
+	auditFileEnv, found := os.LookupEnv("AUDIT_FILE")
+	if found {
+		auditFile = &auditFileEnv
+	}
+	auditURLEnv, found := os.LookupEnv("AUDIT_URL")
+	if found {
+		auditURL = &auditURLEnv
+	}
+
 	return config{
 		ServerAddress: *serverAddress,
 		HashKey:       *hashKey,
@@ -83,6 +100,10 @@ func ParseConfig() (config, error) {
 		},
 		DB: DBConfig{
 			Dsn: *dbDsn,
+		},
+		Audit: Audit{
+			File: *auditFile,
+			URL:  *auditURL,
 		},
 	}, nil
 }

@@ -1,288 +1,190 @@
 package service
 
 import (
-	"context"
-	"database/sql"
 	"errors"
-	"sync"
+	"log"
+	"strconv"
+	"strings"
 
-	"github.com/andidu/metrics/internal/handler"
-	"github.com/andidu/metrics/internal/utils"
-	"github.com/jackc/pgerrcode"
-	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/andidu/metrics/internal/models"
 )
 
-func NewMemStorage(db *sql.DB) handler.MemStorage {
-	return &memStorageImpl{
-		counters: make(map[string]int64),
-		gauges:   make(map[string]float64),
-		db:       db,
+var ErrNoElement = errors.New("no such element found")
+var ErrUnknownMetricType = errors.New("unknown metric type")
+var ErrWrongMetricValue = errors.New("wrong metric value")
+var ErrInternalStorage = errors.New("internal storage error")
+
+type Service struct {
+	storage MemStorage
+}
+
+func NewService(storage MemStorage) Service {
+	return Service{
+		storage: storage,
 	}
 }
 
-type memStorageImpl struct {
-	m        sync.Mutex
-	counters map[string]int64
-	gauges   map[string]float64
-	db       *sql.DB
+func (s Service) Gauges() (map[string]float64, error) {
+	return s.storage.Gauges()
 }
 
-var errWrongInputParam = errors.New("wrong input params")
-
-func (m *memStorageImpl) Gauges() (map[string]float64, error) {
-	if m.db != nil {
-		return tryRunDBOperationWithValue(
-			func() (map[string]float64, error) {
-				return dbGauges(m.db)
-			},
-		)
-	}
-
-	m.m.Lock()
-	defer m.m.Unlock()
-
-	gauges := make(map[string]float64, len(m.gauges))
-	for k, v := range m.gauges {
-		gauges[k] = v
-	}
-	return gauges, nil
+func (s Service) Counters() (map[string]int64, error) {
+	return s.storage.Counters()
 }
 
-func dbGauges(db *sql.DB) (map[string]float64, error) {
-	rows, err := db.QueryContext(
-		context.TODO(),
-		"SELECT name, fvalue FROM metrics WHERE fvalue IS NOT NULL",
-	)
+func (s Service) UpdateMetric(t string, name string, strvalue string) error {
+	if t != "gauge" && t != "counter" {
+		return ErrUnknownMetricType
+	}
+	if t == "gauge" {
+		return s.updateGauge(name, strvalue)
+	} else {
+		return s.updateCounter(name, strvalue)
+	}
+}
+
+func (s Service) updateGauge(name string, strvalue string) error {
+	value, err := strconv.ParseFloat(strvalue, 64)
 	if err != nil {
-		return nil, err
+		return ErrWrongMetricValue
 	}
-	defer rows.Close()
 
-	gauges := make(map[string]float64)
+	err = s.storage.UpdateGauge(name, value)
+	if err != nil {
+		log.Println("Internal storage error", err)
+		return ErrInternalStorage
+	}
+	return nil
+}
 
-	for rows.Next() {
-		var name string
-		var value float64
+func (s Service) updateCounter(name string, strvalue string) error {
+	value, err := strconv.ParseInt(strvalue, 10, 64)
+	if err != nil {
+		return ErrWrongMetricValue
+	}
 
-		err := rows.Scan(&name, &value)
-		if err != nil {
-			return nil, err
+	err = s.storage.UpdateCounter(name, value)
+	if err != nil {
+		log.Println("Internal storage error", err)
+		return ErrInternalStorage
+	}
+	return nil
+}
+
+func (s Service) UpdateMetrics(m models.Metrics) error {
+	t := m.MType
+	if t != "gauge" && t != "counter" {
+		return ErrUnknownMetricType
+	}
+	if t == "gauge" {
+		if m.Value == nil {
+			return ErrWrongMetricValue
 		}
-
-		gauges[name] = value
+		err := s.storage.UpdateGauge(m.ID, *m.Value)
+		if err != nil {
+			log.Println("Internal storage error", err)
+			return ErrInternalStorage
+		}
+		return nil
+	} else {
+		if m.Delta == nil {
+			return ErrWrongMetricValue
+		}
+		err := s.storage.UpdateCounter(m.ID, *m.Delta)
+		if err != nil {
+			log.Println("Internal storage error", err)
+			return ErrInternalStorage
+		}
+		return nil
 	}
-
-	if rows.Err() != nil {
-		return nil, rows.Err()
-	}
-
-	return gauges, nil
 }
 
-func (m *memStorageImpl) Counters() (map[string]int64, error) {
-	if m.db != nil {
-		return tryRunDBOperationWithValue(
-			func() (map[string]int64, error) {
-				return dbCounters(m.db)
-			},
-		)
-	}
-
-	m.m.Lock()
-	defer m.m.Unlock()
-
-	counters := make(map[string]int64, len(m.counters))
-	for k, v := range m.counters {
-		counters[k] = v
-	}
-	return counters, nil
-}
-
-func dbCounters(db *sql.DB) (map[string]int64, error) {
-	rows, err := db.QueryContext(
-		context.TODO(),
-		"SELECT name, ivalue FROM metrics WHERE ivalue IS NOT NULL",
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
+func (s Service) UpdateMetricsBatch(ms []models.Metrics) error {
+	gauge := make(map[string]float64)
 	counters := make(map[string]int64)
 
-	for rows.Next() {
-		var name string
-		var value int64
-
-		err := rows.Scan(&name, &value)
-		if err != nil {
-			return nil, err
+	for _, m := range ms {
+		if m.MType != "gauge" && m.MType != "counter" {
+			return ErrUnknownMetricType
 		}
-
-		counters[name] = value
+		if m.MType == "gauge" {
+			if m.Value == nil {
+				return ErrWrongMetricValue
+			}
+			gauge[m.ID] = *m.Value
+		} else {
+			if m.Delta == nil {
+				return ErrWrongMetricValue
+			}
+			counters[m.ID] += *m.Delta
+		}
 	}
 
-	if rows.Err() != nil {
-		return nil, rows.Err()
-	}
-
-	return counters, nil
+	return s.storage.UpdateMetrics(gauge, counters)
 }
 
-func (m *memStorageImpl) UpdateGauge(name string, value float64) error {
-	if m.db != nil {
-		return tryRunDBOperation(
-			func() error {
-				_, err := m.db.ExecContext(
-					context.TODO(),
-					`INSERT INTO metrics (name, fvalue) VALUES ($1, $2) 
-		ON CONFLICT (name) DO UPDATE SET fvalue = EXCLUDED.fvalue;`, name, value)
-				return err
-			},
-		)
-	}
-
-	m.m.Lock()
-	m.gauges[name] = value
-	m.m.Unlock()
-	return nil
-}
-
-func (m *memStorageImpl) UpdateCounter(name string, value int64) error {
-	if m.db != nil {
-		return tryRunDBOperation(
-			func() error {
-				_, err := m.db.ExecContext(
-					context.TODO(),
-					`INSERT INTO metrics (name, ivalue) VALUES ($1, $2)
-		ON CONFLICT (name) DO UPDATE SET ivalue = COALESCE(metrics.ivalue, 0) + EXCLUDED.ivalue;`, name, value)
-				return err
-			},
-		)
-	}
-
-	m.m.Lock()
-	m.counters[name] += value
-	m.m.Unlock()
-	return nil
-}
-
-func (m *memStorageImpl) OverrideCounter(name string, value int64) error {
-	if m.db != nil {
-		return tryRunDBOperation(
-			func() error {
-				_, err := m.db.ExecContext(
-					context.TODO(),
-					`INSERT INTO metrics (name, ivalue) VALUES ($1, $2) 
-		ON CONFLICT (name) DO UPDATE SET ivalue = EXCLUDED.ivalue;`, name, value)
-				return err
-			},
-		)
-	}
-
-	m.m.Lock()
-	m.counters[name] = value
-	m.m.Unlock()
-	return nil
-}
-
-func (m *memStorageImpl) Ping() bool {
-	if m.db != nil {
-		return m.db.Ping() == nil
-	}
-	return true
-}
-
-func (m *memStorageImpl) UpdateMetrics(gauges map[string]float64, counters map[string]int64) error {
-	if m.db != nil {
-		return tryRunDBOperation(
-			func() error {
-				return dbUpdateMetrics(m.db, gauges, counters)
-			},
-		)
-	}
-
-	m.m.Lock()
-	defer m.m.Unlock()
-	for name, value := range counters {
-		m.counters[name] += value
-	}
-	for name, value := range gauges {
-		m.gauges[name] = value
-	}
-	return nil
-}
-
-func dbUpdateMetrics(db *sql.DB, gauges map[string]float64, counters map[string]int64) error {
-	tx, err := db.Begin()
-
+func (s Service) GetGauge(name string) (string, error) {
+	gauges, err := s.storage.Gauges()
 	if err != nil {
-		return err
+		return "", err
 	}
-	defer tx.Rollback()
+	fval, ok := gauges[name]
+	if ok {
+		s := strconv.FormatFloat(fval, 'f', 3, 64)
+		s = strings.TrimRight(s, "0")
+		s = strings.TrimRight(s, ".")
+		return s, nil
+	}
+	return "", ErrNoElement
+}
+func (s Service) GetCounter(name string) (string, error) {
+	counters, err := s.storage.Counters()
+	if err != nil {
+		return "", err
+	}
+	ival, ok := counters[name]
+	if ok {
+		return strconv.FormatInt(ival, 10), nil
+	}
+	return "", ErrNoElement
+}
 
-	if len(gauges) > 0 {
-		names := make([]string, 0, len(gauges))
-		values := make([]float64, 0, len(gauges))
-		for name, value := range gauges {
-			names = append(names, name)
-			values = append(values, value)
-		}
+// Retreives metrics by type and name and sets its value into m
+func (s Service) RetreiveMetrics(m *models.Metrics) error {
+	t := m.MType
+	if t != "gauge" && t != "counter" {
+		return ErrUnknownMetricType
+	}
 
-		_, err = tx.ExecContext(context.TODO(), `
-			INSERT INTO metrics (name, fvalue)
-			SELECT name, value
-			FROM unnest($1::text[], $2::float8[]) AS batch(name, value)
-			ORDER BY name
-			ON CONFLICT (name)
-			DO UPDATE SET fvalue = EXCLUDED.fvalue
-		`, names, values)
+	if t == "gauge" {
+		gauges, err := s.storage.Gauges()
 		if err != nil {
 			return err
 		}
-	}
 
-	if len(counters) > 0 {
-		names := make([]string, 0, len(counters))
-		values := make([]int64, 0, len(counters))
-		for name, value := range counters {
-			names = append(names, name)
-			values = append(values, value)
+		fval, ok := gauges[m.ID]
+		if ok {
+			m.Value = &fval
+			return nil
+		} else {
+			return ErrNoElement
 		}
-
-		_, err = tx.ExecContext(context.TODO(), `
-			INSERT INTO metrics (name, ivalue)
-			SELECT name, value
-			FROM unnest($1::text[], $2::bigint[]) AS batch(name, value)
-			ORDER BY name
-			ON CONFLICT (name)
-			DO UPDATE SET ivalue = COALESCE(metrics.ivalue, 0) + EXCLUDED.ivalue
-		`, names, values)
+	} else {
+		counters, err := s.storage.Counters()
 		if err != nil {
 			return err
 		}
+
+		ival, ok := counters[m.ID]
+		if ok {
+			m.Delta = &ival
+			return nil
+		} else {
+			return ErrNoElement
+		}
 	}
-
-	return tx.Commit()
 }
 
-func tryRunDBOperation(operation func() error) error {
-	_, err := tryRunDBOperationWithValue(
-		func() (struct{}, error) {
-			return struct{}{}, operation()
-		},
-	)
-	return err
-}
-
-func tryRunDBOperationWithValue[T any](operation func() (T, error)) (T, error) {
-	return utils.TryValue(
-		operation,
-		func(err error) bool {
-			var pgErr *pgconn.PgError
-
-			return errors.As(err, &pgErr) && (pgerrcode.IsConnectionException(pgErr.Code) ||
-				pgerrcode.IsTransactionRollback(pgErr.Code))
-		},
-	)
+func (s Service) Ping() bool {
+	return s.storage.Ping()
 }

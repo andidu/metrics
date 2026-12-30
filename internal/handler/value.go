@@ -5,12 +5,15 @@ import (
 	"encoding/json"
 	"net/http"
 
-	models "github.com/andidu/metrics/internal/model"
+	"github.com/andidu/metrics/internal/models"
+	"github.com/andidu/metrics/internal/service"
 )
 
 func (h Handler) Value(writer http.ResponseWriter, request *http.Request) {
 	var metrics models.Metrics
-	var buf bytes.Buffer
+	buf := bufferPool.Get().(*bytes.Buffer)
+	buf.Reset()
+	defer bufferPool.Put(buf)
 
 	_, err := buf.ReadFrom(request.Body)
 	if err != nil {
@@ -27,17 +30,17 @@ func (h Handler) Value(writer http.ResponseWriter, request *http.Request) {
 	err = h.service.RetreiveMetrics(&metrics)
 	if err != nil {
 		switch err {
-		case ErrUnknownMetricType:
+		case service.ErrUnknownMetricType:
 			writer.WriteHeader(http.StatusBadRequest)
 			return
-		case ErrWrongMetricValue:
+		case service.ErrWrongMetricValue:
 			writer.WriteHeader(http.StatusBadRequest)
 			return
-		case ErrInternalStorage:
+		case service.ErrInternalStorage:
 			writer.WriteHeader(http.StatusInternalServerError)
 			writer.Write([]byte(http.StatusText(http.StatusInternalServerError)))
 			return
-		case ErrNoElement:
+		case service.ErrNoElement:
 			writer.WriteHeader(http.StatusNotFound)
 			return
 		default:

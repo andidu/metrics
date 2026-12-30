@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"os"
 
-	"github.com/andidu/metrics/internal/handler"
-	models "github.com/andidu/metrics/internal/model"
+	"github.com/andidu/metrics/internal/models"
+	"github.com/andidu/metrics/internal/service"
 )
 
-func Save(filename string, m handler.MemStorage) error {
+func Save(filename string, m service.MemStorage) error {
 	counters, err := m.Counters()
 	if err != nil {
 		return err

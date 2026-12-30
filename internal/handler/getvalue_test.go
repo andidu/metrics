@@ -5,16 +5,17 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/andidu/metrics/internal/handler"
-	"github.com/andidu/metrics/internal/service"
-	"github.com/andidu/metrics/internal/testutils"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/andidu/metrics/internal/handler"
+	"github.com/andidu/metrics/internal/repository"
+	"github.com/andidu/metrics/internal/testutils"
 
 	"github.com/andidu/metrics/internal/router"
 )
 
 func TestHandleGetValueGauge(t *testing.T) {
-	storage := service.NewMemStorage(nil)
+	storage := repository.NewMemStorage(nil)
 	ts := httptest.NewServer(router.MetricsRouter(handler.New(storage)))
 	defer ts.Close()
 	storage.OverrideCounter("name", 5)
@@ -107,7 +108,7 @@ func TestHandleGetValueGauge(t *testing.T) {
 }
 
 func TestHandleGetValueCounter(t *testing.T) {
-	storage := service.NewMemStorage(nil)
+	storage := repository.NewMemStorage(nil)
 	ts := httptest.NewServer(router.MetricsRouter(handler.New(storage)))
 	defer ts.Close()
 	storage.OverrideCounter("name", 5)

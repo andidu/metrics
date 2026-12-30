@@ -5,15 +5,19 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/andidu/metrics/internal/audit"
 	config "github.com/andidu/metrics/internal/config/server"
 	"github.com/andidu/metrics/internal/gzip"
 	"github.com/andidu/metrics/internal/handler"
 	"github.com/andidu/metrics/internal/hash"
 	"github.com/andidu/metrics/internal/mfiles"
+	"github.com/andidu/metrics/internal/repository"
 	"github.com/andidu/metrics/internal/router"
 	"github.com/andidu/metrics/internal/service"
 	"github.com/andidu/metrics/internal/storage"
 	"github.com/andidu/metrics/internal/utils"
+
+	_ "net/http/pprof"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
@@ -21,6 +25,12 @@ import (
 func main() {
 	utils.InitLogger()
 	defer utils.Logger.Sync()
+
+	go func() {
+		if err := http.ListenAndServe("127.0.0.1:6060", nil); err != nil {
+			utils.Logger.Errorln(err)
+		}
+	}()
 
 	var flags, err = config.ParseConfig()
 	if err != nil {
@@ -46,6 +56,14 @@ func main() {
 		return
 	}
 
+	var metricSubscribers []audit.MetricSubscriber
+	if flags.Audit.File != "" {
+		metricSubscribers = append(metricSubscribers, audit.NewFileWriterSubscriber(flags.Audit.File))
+	}
+	if flags.Audit.URL != "" {
+		metricSubscribers = append(metricSubscribers, audit.NewPostSenderSubscriber(flags.Audit.URL))
+	}
+
 	var h handler.Handler
 	if flags.Store.StoreInterval != 0 {
 		startPeriodicMemStorageBumps(storage, flags.Store.StoreInterval, flags.Store.FileStoragePath)
@@ -58,6 +76,7 @@ func main() {
 			},
 		)
 	}
+	h.AddSubscribers(metricSubscribers)
 
 	r := router.MetricsRouter(h)
 
@@ -68,7 +87,7 @@ func main() {
 }
 
 // returns MemStorage or nil on error
-func restoreMemStorageOrCreateNew(storeFlags config.Store, db *sql.DB) handler.MemStorage {
+func restoreMemStorageOrCreateNew(storeFlags config.Store, db *sql.DB) service.MemStorage {
 	if storeFlags.Restore {
 		storage, err := mfiles.Restore(storeFlags.FileStoragePath, db)
 		if err != nil {
@@ -78,11 +97,11 @@ func restoreMemStorageOrCreateNew(storeFlags config.Store, db *sql.DB) handler.M
 			return storage
 		}
 	} else {
-		return service.NewMemStorage(db)
+		return repository.NewMemStorage(db)
 	}
 }
 
-func startPeriodicMemStorageBumps(m handler.MemStorage, interval uint, filename string) {
+func startPeriodicMemStorageBumps(m service.MemStorage, interval uint, filename string) {
 	go func() {
 		for {
 			time.Sleep(time.Duration(interval) * time.Second)

@@ -1,4 +1,4 @@
-package handler
+package service
 
 type MemStorage interface {
 	Gauges() (map[string]float64, error)

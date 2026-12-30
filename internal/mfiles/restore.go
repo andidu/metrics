@@ -7,15 +7,15 @@ import (
 	"errors"
 	"os"
 
-	"github.com/andidu/metrics/internal/handler"
-	models "github.com/andidu/metrics/internal/model"
+	"github.com/andidu/metrics/internal/models"
+	"github.com/andidu/metrics/internal/repository"
 	"github.com/andidu/metrics/internal/service"
 )
 
 var ErrUnsupportedType = errors.New("unsupported metric type")
 var ErrWrongFormat = errors.New("the metric doesn't have all required fields")
 
-func Restore(filename string, db *sql.DB) (handler.MemStorage, error) {
+func Restore(filename string, db *sql.DB) (service.MemStorage, error) {
 	file, err := os.OpenFile(filename, os.O_RDONLY|os.O_CREATE, 0666)
 	if err != nil {
 		return nil, err
@@ -23,7 +23,7 @@ func Restore(filename string, db *sql.DB) (handler.MemStorage, error) {
 	defer file.Close()
 	scanner := bufio.NewScanner(file)
 
-	memStorage := service.NewMemStorage(db)
+	memStorage := repository.NewMemStorage(db)
 
 	for {
 		if !scanner.Scan() {
