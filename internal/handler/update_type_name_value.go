@@ -3,8 +3,9 @@ package handler
 import (
 	"net/http"
 
-	"github.com/andidu/metrics/internal/utils"
 	"github.com/go-chi/chi/v5"
+
+	"github.com/andidu/metrics/internal/utils"
 )
 
 func (h Handler) HandleUpdateTypeNameValue(writer http.ResponseWriter, request *http.Request) {

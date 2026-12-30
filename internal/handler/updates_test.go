@@ -7,13 +7,14 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/andidu/metrics/internal/handler"
 	models "github.com/andidu/metrics/internal/model"
 	"github.com/andidu/metrics/internal/router"
 	"github.com/andidu/metrics/internal/service"
 	"github.com/andidu/metrics/internal/testutils"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestHandler_HandleUpdates(t *testing.T) {

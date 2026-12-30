@@ -3,8 +3,9 @@ package agent_test
 import (
 	"testing"
 
-	"github.com/andidu/metrics/internal/agent"
 	"github.com/stretchr/testify/assert"
+
+	"github.com/andidu/metrics/internal/agent"
 )
 
 func TestObtainMetricsSample(t *testing.T) {
