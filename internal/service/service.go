@@ -6,10 +6,11 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/andidu/metrics/internal/handler"
-	"github.com/andidu/metrics/internal/utils"
 	"github.com/jackc/pgerrcode"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/andidu/metrics/internal/handler"
+	"github.com/andidu/metrics/internal/utils"
 )
 
 func NewMemStorage(db *sql.DB) handler.MemStorage {

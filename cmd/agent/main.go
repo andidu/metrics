@@ -13,12 +13,13 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/shirou/gopsutil/v4/cpu"
+	"github.com/shirou/gopsutil/v4/mem"
+
 	"github.com/andidu/metrics/internal/agent"
 	config "github.com/andidu/metrics/internal/config/agent"
 	models "github.com/andidu/metrics/internal/model"
 	"github.com/andidu/metrics/internal/utils"
-	"github.com/shirou/gopsutil/v4/cpu"
-	"github.com/shirou/gopsutil/v4/mem"
 )
 
 func main() {

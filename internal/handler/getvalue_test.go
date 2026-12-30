@@ -5,10 +5,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/andidu/metrics/internal/handler"
 	"github.com/andidu/metrics/internal/service"
 	"github.com/andidu/metrics/internal/testutils"
-	"github.com/stretchr/testify/assert"
 
 	"github.com/andidu/metrics/internal/router"
 )
