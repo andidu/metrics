@@ -1,3 +1,4 @@
+// package "audit" contains logic for subscribers on MetricsReceived event.
 package audit
 
 import (

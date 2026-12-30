@@ -8,6 +8,8 @@ import (
 	"github.com/andidu/metrics/internal/service"
 )
 
+// Hander for the metrics server. Handles http requests and passes them to the `service`.
+// Keeps track of existing subscribers. To update subscriber list use `AddSubscribers`.
 type Handler struct {
 	service     service.Service
 	subscribers []audit.MetricSubscriber

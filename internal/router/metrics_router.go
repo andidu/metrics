@@ -1,3 +1,4 @@
+// "router" package contains function for creating `*chi.Mux` for metrics server.
 package router
 
 import (
@@ -7,6 +8,7 @@ import (
 	"github.com/andidu/metrics/internal/handler"
 )
 
+// Creates a new metrics router.
 func MetricsRouter(handler handler.Handler) *chi.Mux {
 	r := chi.NewRouter()
 	r.Use(middleware.SetHeader("Content-Type", "text/plain; charset=utf-8"))

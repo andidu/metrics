@@ -1,3 +1,4 @@
+// "storage" package is used for creating and managing DB.
 package storage
 
 import (

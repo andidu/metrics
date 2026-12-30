@@ -13,6 +13,7 @@ import (
 	"github.com/andidu/metrics/internal/utils"
 )
 
+// Create new storage.
 func NewMemStorage(db *sql.DB) service.MemStorage {
 	return &memStorageImpl{
 		counters: make(map[string]int64),
